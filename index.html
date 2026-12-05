@@ -1049,9 +1049,9 @@ else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.co
   <button id="cty-sq" class="on">Radice</button>
   <button id="cty-li">Lineare</button>
   <button id="cty-lab" class="on">Etichette</button>
-  <button id="cty-play">🐾 Libera il gattone MIAO la nostra mascotte</button>
+  <button id="cty-play">🐾 Libera la gattona Odetta la mascotte del progetto</button>
 </div>
-<div class="cty-info" id="cty-info">Tocca un edificio per vedere i dettagli.</div>
+<div class="cty-info" id="cty-info">Tocca un edificio per vedere i dettagli nella legenda e comprendere meglio i dati disponibili.</div>
 <p class="cty-n" id="cty-note"></p>
 
 <script>
@@ -1219,7 +1219,7 @@ $('sq').onclick=()=>setScale('sq');$('li').onclick=()=>setScale('li');
 $('lab').onclick=e=>{showLab=!showLab;e.target.classList.toggle('on',showLab);labs.forEach(s=>s.visible=showLab&&!s.userData.dead)};
 
 /* ---- gatto distruttore: demolisce gli edifici e va a mangiare dalla ciotola ---- */
-const G=11,PLAY_L='🐾 Libera il gatto';
+const G=11,PLAY_L='🐾 Fai scendere Odetta a tuo rischio e pericolo';
 let playing=false,st='perch',pts=[],tm=0,tgt=null,node=[0,0],after=null,swatted=false,last=0,fa=.35,bl=[],debs=[];
 const deb=new THREE.Group(),ub=new THREE.BoxGeometry(1,1,1),dmat={};scene.add(deb);
 function rowsOf(v){return Math.ceil(v.items.length/v.cols)}
@@ -1253,7 +1253,7 @@ function destroy(b){
 }
 function startPlay(){
   const t=nextTarget();if(!t)return;
-  playing=true;$('play').textContent='Ferma il gattone distruttore e ricostruisci la città dei dai dati aperti';$('play').classList.add('on');
+  playing=true;$('play').textContent='Ferma Odetta e ricostruisci la città dei dati aperti';$('play').classList.add('on');
   cat.scale.setScalar(1.5);
   info.innerHTML='Il gatto demolisce gli edifici dal più alto al più basso e dopo ogni demolizione va a mangiare dalla ciotola. «Ferma e ricostruisci» ripristina la vista (i dati non cambiano: è solo scena).';
   node=[t.c+1,t.r+1];pts=[nodeXZ(node[0],node[1])];st='walk';after=()=>{st='swat';tm=0;tgt=t;swatted=false};
