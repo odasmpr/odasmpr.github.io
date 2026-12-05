@@ -1049,6 +1049,7 @@ else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.co
   <button id="cty-sq" class="on">Radice</button>
   <button id="cty-li">Lineare</button>
   <button id="cty-lab" class="on">Etichette</button>
+  <button id="cty-play">🐾 Libera il gattone MIAO la nostra mascotte</button>
 </div>
 <div class="cty-info" id="cty-info">Tocca un edificio per vedere i dettagli.</div>
 <p class="cty-n" id="cty-note"></p>
@@ -1141,31 +1142,41 @@ const parts=(function(){
   const tail=new THREE.Group();tail.position.set(0,1.1,-1.6);cat.add(tail);b(.5,2.8,.5,dk,0,1.4,0,tail);
   return{head:head,tail:tail};
 })();
-cat.scale.setScalar(1.15);cat.rotation.y=.35;scene.add(cat);
+cat.rotation.order='YXZ';cat.scale.setScalar(1.15);cat.rotation.y=.35;scene.add(cat);
+/* ciotola */
+const bowl=new THREE.Group();
+(function(){
+  const mk=(g,c,y)=>{const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c}));m.position.y=y;bowl.add(m)};
+  mk(new THREE.CylinderGeometry(2.3,1.6,1.3,18),0xc95f3a,.65);mk(new THREE.CylinderGeometry(1.95,1.95,.2,18),0x8a5a14,1.2);
+  for(let i=0;i<7;i++){const k=new THREE.Mesh(new THREE.BoxGeometry(.5,.4,.5),new THREE.MeshLambertMaterial({color:0xb8791f}));k.position.set(Math.cos(i*2.4)*1.1,1.45,Math.sin(i*2.4)*1.1);bowl.add(k)}
+})();
+scene.add(bowl);
 
 /* ---- costruzione città ---- */
 let view=VIEWS[0],scaleMode='sq',showLab=true,grow=0,gs=[],labs=[],picks=[],tall=null;
 const bld=new THREE.Group();scene.add(bld);
 function build(){
+  stopPlay();clearDebris();
   while(bld.children.length){const o=bld.children[0];bld.remove(o);free(o)}
-  gs=[];labs=[];picks=catM.slice();tall=null;
-  const it=view.items,cols=view.cols,rows=Math.ceil(it.length/cols),G=11,W=7,H0=40;
+  gs=[];labs=[];bl=[];picks=catM.slice();tall=null;
+  const it=view.items,cols=view.cols,rows=rowsOf(view),W=7,H0=40;
   const mx=Math.max.apply(null,it.map(i=>i.v));
   it.forEach((o,i)=>{
     const f=scaleMode==='sq'?Math.sqrt(o.v/mx):o.v/mx,H=Math.max(1.5,H0*f);
     const x=((i%cols)-(cols-1)/2)*G,z=(Math.floor(i/cols)-(rows-1)/2)*G;
     const g=new THREE.Group();g.position.set(x,0,z);
-    const ps=o.parts||[['',100,o.c]];let y=0;
+    const ps=o.parts||[['',100,o.c]];let y=0;const ms=[],pi=[];
     ps.forEach(p=>{
       const h=H*p[1]/100,m=mat(p[2],h);
       const mesh=new THREE.Mesh(new THREE.BoxGeometry(W,h,W),[m,m,roof(p[2]),roof(p[2]),m,m]);
-      mesh.position.y=y+h/2;mesh.userData={o:o,p:p};g.add(mesh);picks.push(mesh);y+=h;
+      mesh.position.y=y+h/2;mesh.userData={o:o,p:p};g.add(mesh);picks.push(mesh);ms.push(mesh);pi.push({y:y,h:h,c:p[2]});y+=h;
     });
     bld.add(g);gs.push(g);
     const s=sprite(o.l+' · '+o.v.toLocaleString('it-IT'),22);s.userData={H:H};s.visible=showLab;bld.add(s);labs.push(s);
-    s.position.set(x,H+3,z);
+    s.position.set(x,H+3,z);bl.push({g:g,lab:s,o:o,x:x,z:z,H:H,c:i%cols,r:Math.floor(i/cols),meshes:ms,parts:pi,dead:false});
     if(!tall||o.v>tall.o.v)tall={o:o,x:x,z:z,H:H};
   });
+  const bp=nodeXZ(cols,rows);bowl.position.set(bp[0]+3.4,0,bp[1]+3.4);
 }
 
 /* ---- camera e interazione ---- */
@@ -1193,7 +1204,7 @@ function pick(e){
   const b=cv.getBoundingClientRect();mv.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1));
   rc.setFromCamera(mv,cam);const h=rc.intersectObjects(picks)[0];if(!h)return;
   const u=h.object.userData;
-  if(u.cat){info.innerHTML='<b>Miao!</b> Faccio la guardia al palazzo più alto di questa vista: <b>'+tall.o.l+'</b>.';return}
+  if(u.cat){info.innerHTML=playing?'<b>Miao!</b> Non disturbare, sto lavorando.':'<b>Miao!</b> Faccio la guardia al palazzo più alto di questa bella vista: <b>'+tall.o.l+'</b>.';return}
   const o=u.o;let s='<b>'+o.f+'</b><br>'+o.v.toLocaleString('it-IT')+' '+view.unit;
   if(o.x)s+='<br>'+o.x;
   if(o.parts)s+='<br>'+o.parts.map(p=>'<span style="color:'+p[2]+'">●</span> '+p[0]+' '+String(p[1]).replace('.',',')+'% (≈ '+Math.round(o.v*p[1]/100).toLocaleString('it-IT')+')').join(' · ');
@@ -1205,17 +1216,93 @@ function setView(v){view=v;VIEWS.forEach(x=>x.btn.classList.toggle('on',x===v));
 VIEWS.forEach(v=>{const b=document.createElement('button');b.textContent=v.name;b.onclick=()=>setView(v);v.btn=b;$('views').appendChild(b)});
 function setScale(m){scaleMode=m;$('sq').classList.toggle('on',m==='sq');$('li').classList.toggle('on',m==='li');grow=0;build()}
 $('sq').onclick=()=>setScale('sq');$('li').onclick=()=>setScale('li');
-$('lab').onclick=e=>{showLab=!showLab;e.target.classList.toggle('on',showLab);labs.forEach(s=>s.visible=showLab)};
+$('lab').onclick=e=>{showLab=!showLab;e.target.classList.toggle('on',showLab);labs.forEach(s=>s.visible=showLab&&!s.userData.dead)};
+
+/* ---- gatto distruttore: demolisce gli edifici e va a mangiare dalla ciotola ---- */
+const G=11,PLAY_L='🐾 Libera il gatto';
+let playing=false,st='perch',pts=[],tm=0,tgt=null,node=[0,0],after=null,swatted=false,last=0,fa=.35,bl=[],debs=[];
+const deb=new THREE.Group(),ub=new THREE.BoxGeometry(1,1,1),dmat={};scene.add(deb);
+function rowsOf(v){return Math.ceil(v.items.length/v.cols)}
+function nodeXZ(a,b){return[(a-view.cols/2)*G,(b-rowsOf(view)/2)*G]}
+function clearDebris(){debs.forEach(d=>deb.remove(d.m));debs=[]}
+function face(a){let d=a-fa;d=Math.atan2(Math.sin(d),Math.cos(d));fa+=d*.2;cat.rotation.y=fa}
+function nextTarget(){return bl.filter(b=>!b.dead).sort((p,q)=>q.o.v-p.o.v)[0]}
+function goTo(n,cb){pts=[nodeXZ(node[0],n[1]),nodeXZ(n[0],n[1])];node=n;after=cb;st='walk'}
+function decide(){
+  const t=nextTarget();tgt=t;let best=null,bd=1e9;
+  [[0,0],[1,0],[0,1],[1,1]].forEach(d=>{const n=[t.c+d[0],t.r+d[1]],p=nodeXZ(n[0],n[1]),q=Math.hypot(p[0]-cat.position.x,p[1]-cat.position.z);if(q<bd){bd=q;best=n}});
+  goTo(best,()=>{st='swat';tm=0;swatted=false});
+}
+function destroy(b){
+  b.dead=true;b.g.visible=false;b.lab.visible=false;b.lab.userData.dead=true;
+  b.meshes.forEach(m=>{const i=picks.indexOf(m);if(i>-1)picks.splice(i,1)});
+  const sy=b.g.scale.y,s=3.5,dx=b.x-cat.position.x,dz=b.z-cat.position.z,dd=Math.hypot(dx,dz)||1;
+  b.parts.forEach(p=>{
+    const k=Math.max(1,Math.round(p.h/3.4)),sh=p.h/k;
+    if(!dmat[p.c])dmat[p.c]=new THREE.MeshLambertMaterial({color:p.c});
+    for(let kk=0;kk<k;kk++)for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+      const m=new THREE.Mesh(ub,dmat[p.c]);
+      m.scale.set(s*.96,sh*.96*sy,s*.96);
+      m.position.set(b.x+(i-.5)*s,(p.y+(kk+.5)*sh)*sy,b.z+(j-.5)*s);
+      deb.add(m);
+      debs.push({m:m,hs:Math.max(sh*sy,s)*.5,rest:false,
+        vx:dx/dd*(8+Math.random()*10)+(i-.5)*6,vz:dz/dd*(8+Math.random()*10)+(j-.5)*6,vy:5+Math.random()*14,
+        wx:(Math.random()-.5)*8,wz:(Math.random()-.5)*8});
+    }
+  });
+}
+function startPlay(){
+  const t=nextTarget();if(!t)return;
+  playing=true;$('play').textContent='Ferma il gattone distruttore e ricostruisci la città dei dai dati aperti';$('play').classList.add('on');
+  cat.scale.setScalar(1.5);
+  info.innerHTML='Il gatto demolisce gli edifici dal più alto al più basso e dopo ogni demolizione va a mangiare dalla ciotola. «Ferma e ricostruisci» ripristina la vista (i dati non cambiano: è solo scena).';
+  node=[t.c+1,t.r+1];pts=[nodeXZ(node[0],node[1])];st='walk';after=()=>{st='swat';tm=0;tgt=t;swatted=false};
+}
+function stopPlay(r){
+  if(!playing&&st==='perch')return;
+  playing=false;st='perch';pts=[];after=null;fa=.35;
+  cat.scale.setScalar(1.15);cat.rotation.set(0,.35,0);parts.head.rotation.x=0;
+  const b=$('play');b.textContent=PLAY_L;b.classList.remove('on');
+  if(r){grow=0;build()}
+}
+$('play').onclick=()=>{playing?stopPlay(true):startPlay()};
+function step(t,dt){
+  if(st==='walk'){
+    const yT=Math.abs(Math.sin(t*.016))*.8;cat.position.y+=(yT-cat.position.y)*Math.min(1,dt*9);
+    const p=pts[0];
+    if(p){const dx=p[0]-cat.position.x,dz=p[1]-cat.position.z,d=Math.hypot(dx,dz),sp=20*dt;
+      if(d<=sp){cat.position.x=p[0];cat.position.z=p[1];pts.shift()}
+      else{cat.position.x+=dx/d*sp;cat.position.z+=dz/d*sp;face(Math.atan2(dx,dz))}}
+    if(!pts.length&&st==='walk'){const f=after;after=null;if(f)f()}
+  }else if(st==='swat'){
+    tm+=dt;face(Math.atan2(tgt.x-cat.position.x,tgt.z-cat.position.z));
+    const k=Math.min(1,tm/.6);cat.rotation.x=.55*Math.sin(k*Math.PI);cat.position.y=Math.sin(k*Math.PI)*1.2;
+    if(tm>.35&&!swatted){swatted=true;destroy(tgt)}
+    if(tm>1.1){cat.rotation.x=0;cat.position.y=0;goTo([view.cols,rowsOf(view)],()=>{st='eat';tm=0})}
+  }else if(st==='eat'){
+    tm+=dt;face(Math.PI/4);parts.head.rotation.x=.55+Math.sin(t/110)*.18;
+    if(tm>2.4){parts.head.rotation.x=0;
+      if(nextTarget())decide();
+      else{st='done';info.innerHTML='Il gatto ha fatto piazza pulita. «Ferma e ricostruisci» ripristina la città.'}}
+  }
+}
 
 /* ---- animazione ---- */
 function loop(t){
   requestAnimationFrame(loop);
+  const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
   if(grow<1)grow=Math.min(1,grow+.035);
   const e=1-Math.pow(1-grow,3);
   gs.forEach(g=>g.scale.y=Math.max(.001,e));
   labs.forEach(s=>{s.position.y=s.userData.H*e+3});
-  if(tall)cat.position.set(tall.x,tall.H*e,tall.z);
-  parts.tail.rotation.z=Math.sin(t/350)*.45;parts.head.rotation.z=Math.sin(t/900)*.06;
+  if(!playing){if(tall)cat.position.set(tall.x,tall.H*e,tall.z)}else step(t,dt);
+  debs.forEach(d=>{
+    if(d.rest)return;const m=d.m;d.vy-=48*dt;
+    m.position.x+=d.vx*dt;m.position.y+=d.vy*dt;m.position.z+=d.vz*dt;m.rotation.x+=d.wx*dt;m.rotation.z+=d.wz*dt;
+    if(m.position.y<d.hs){m.position.y=d.hs;d.vy*=-.3;d.vx*=.7;d.vz*=.7;d.wx*=.6;d.wz*=.6;
+      if(Math.abs(d.vy)<3){d.rest=true;const q=Math.PI/2;m.rotation.x=Math.round(m.rotation.x/q)*q;m.rotation.z=Math.round(m.rotation.z/q)*q}}
+  });
+  parts.tail.rotation.z=Math.sin(t/(st==='walk'?160:350))*.45;parts.head.rotation.z=Math.sin(t/900)*.06;
   ren.render(scene,cam);
 }
 setView(VIEWS[0]);
@@ -1227,6 +1314,7 @@ else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.co
 </script>
 </section>
 <!-- ===== FINE BLOCCO ===== -->
+	
 	
 <!-- CSM PER DISTRETTO -->
 <div class="section-head">
