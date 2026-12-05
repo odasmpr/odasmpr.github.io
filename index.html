@@ -1016,6 +1016,214 @@ else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.co
 </script>
 </section>
 <!-- ===== FINE BLOCCO ===== -->
+<!-- ===== ODASM · Città 3D (un edificio per indicatore) · INCOLLA DOVE VUOI NELLA PAGINA ===== -->
+<!-- Suggerimento: subito prima di <!-- CSM PER DISTRETTO --> -->
+<!-- Autonomo: stili con prefisso .cty, id con prefisso cty-, three.js caricato da solo se non presente. -->
+<section class="cty" id="cty-root">
+<style>
+.cty{--c-fg:var(--text,#e8e2d6);--c-card:var(--surface,#161b22);--c-mut:var(--muted,#7a8694);--c-line:var(--border,#2a3340);margin:40px 0;color:var(--c-fg);font:14px/1.5 var(--sans,system-ui,sans-serif)}
+.cty *{box-sizing:border-box}
+.cty h3{font-family:var(--serif,Georgia,serif);font-size:22px;margin:0 0 4px}
+.cty .cty-sub{color:var(--c-mut);margin:0 0 14px;font-size:13px}
+.cty .cty-wrap{position:relative;height:62vh;min-height:360px;border:1px solid var(--c-line);border-radius:6px;overflow:hidden;background:linear-gradient(#0b2f33,#06191c)}
+.cty canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.cty .cty-bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.cty button{font:inherit;font-size:12px;padding:5px 12px;border-radius:999px;border:1px solid var(--c-line);background:var(--c-card);color:var(--c-fg);cursor:pointer}
+.cty button.on{background:var(--amber,#e8a838);border-color:var(--amber,#e8a838);color:#14100a}
+.cty .cty-info{min-height:3.4em;padding:10px 12px;border:1px solid var(--c-line);background:var(--c-card);border-radius:6px;font-size:13px}
+.cty .cty-n{color:var(--c-mut);font-size:12px;margin-top:8px}
+.cty .cty-fb{padding:16px}
+.cty table{border-collapse:collapse;width:100%;font-size:12px;margin-top:8px}
+.cty td,.cty th{border-bottom:1px solid var(--c-line);padding:4px 8px;text-align:left}
+</style>
+
+<h3>La città dei dati ODASM — un edificio per indicatore</h3>
+<p class="cty-sub">Ogni edificio è un indicatore della dashboard e l'altezza ne è il valore. Trascina per ruotare, rotella o pizzica per lo zoom, tocca un edificio (o il gatto) per i dettagli.</p>
+<div class="cty-bar" id="cty-views"></div>
+<div class="cty-wrap" id="cty-wrap"><canvas id="cty-c"></canvas></div>
+<div class="cty-bar">
+  <span style="color:var(--c-mut)">Scala altezza:</span>
+  <button id="cty-sq" class="on">Radice</button>
+  <button id="cty-li">Lineare</button>
+  <button id="cty-lab" class="on">Etichette</button>
+</div>
+<div class="cty-info" id="cty-info">Tocca un edificio per vedere i dettagli.</div>
+<p class="cty-n" id="cty-note"></p>
+
+<script>
+(function(){
+function start(){
+const $=id=>document.getElementById('cty-'+id);
+const AM='#e8a838',RU='#c95f3a',SA='#4fa87a',SK='#4a9fd4',VI='#8b72be',MU='#7a8694';
+const U=17634; /* utenti in carico 2024 (KPI della dashboard) */
+
+/* ---- DATI: copiati dai grafici della dashboard. Modificali qui. ---- */
+const dg=(l,f,p,d,c)=>({l:l,f:f,v:Math.round(p/100*U),c:c,est:1,x:p+'% degli utenti in carico',
+  parts:d==null?null:[['Donne',d,VI],['Uomini',Math.round((100-d)*10)/10,SK]]});
+const VIEWS=[
+ {name:'Trend 2020–24',unit:'utenti in carico',cols:5,
+  note:'Utenti in carico 2020–2024: Psichiatria adulti (SMA) nella fila davanti, Dipendenze (DP) dietro.',
+  items:[
+   {l:'SMA 2020',f:'Psichiatria adulti (SMA) · 2020',v:14820,c:AM},{l:'SMA 2021',f:'Psichiatria adulti (SMA) · 2021',v:15340,c:AM},
+   {l:'SMA 2022',f:'Psichiatria adulti (SMA) · 2022',v:17060,c:AM},{l:'SMA 2023',f:'Psichiatria adulti (SMA) · 2023',v:17418,c:AM},
+   {l:'SMA 2024',f:'Psichiatria adulti (SMA) · 2024',v:17634,c:AM},
+   {l:'DP 2020',f:'Dipendenze (DP) · 2020',v:3200,c:SA},{l:'DP 2021',f:'Dipendenze (DP) · 2021',v:3380,c:SA},
+   {l:'DP 2022',f:'Dipendenze (DP) · 2022',v:3510,c:SA},{l:'DP 2023',f:'Dipendenze (DP) · 2023',v:3620,c:SA},
+   {l:'DP 2024',f:'Dipendenze (DP) · 2024',v:3780,c:SA}]},
+ {name:'Diagnosi 2024',unit:'persone (stima)',cols:4,
+  note:'La dashboard riporta percentuali: l\'altezza è una stima (% × 17.634 utenti in carico). I piani indicano il genere (donne viola, uomini azzurro); per «Altro / NAS» non ci sono dati di genere.',
+  items:[
+   dg('Schizofrenia','Schizofrenia e disturbi correlati',24.5,38,AM),
+   dg('Bipolare','Disturbo bipolare',17.1,49,VI),
+   dg('Personalità','Disturbi della personalità',14.0,58,SK),
+   dg('Depressivi','Disturbi depressivi',11.2,66.7,SA),
+   dg('Sostanze','Disturbi da uso di sostanze',8.8,32,MU),
+   dg('DCA','Disturbi dell\'alimentazione (DCA)',6.3,94,RU),
+   dg('Altro / NAS','Altro / NAS',18.1,null,'#5b6572')]},
+ {name:'Ospedale 2024',unit:'nel 2024',cols:5,
+  note:'Report DAISM-DP 2024, Ospedale Maggiore. Per i TSO la dashboard indica «>100»: qui è usato 100.',
+  items:[
+   {l:'Ricoveri',f:'Ricoveri psichiatrici (SPDC)',v:542,c:SA},
+   {l:'TSO',f:'Trattamenti Sanitari Obbligatori',v:100,c:SK,x:'La dashboard riporta «>100»: usato 100.'},
+   {l:'Consulenze PS',f:'Consulenze Pronto Soccorso',v:1780,c:AM},
+   {l:'Consulenze reparti',f:'Consulenze reparti',v:925,c:RU},
+   {l:'Consulenze minori',f:'Consulenze minori',v:95,c:VI}]},
+ {name:'Rete servizi',unit:'strutture / punti',cols:3,
+  note:'Rete DAISM-DP. I «totali» includono i singoli servizi: non vanno sommati agli altri edifici.',
+  items:[
+   {l:'Ambulatoriali (tot.)',f:'Punti ambulatoriali totali',v:41,c:AM},
+   {l:'CSM adulti',f:'CSM adulti (SMA)',v:4,c:AM},
+   {l:'Ambulatori NPIA',f:'Ambulatori NPIA',v:12,c:SA},
+   {l:'Ambulatori Dipendenze',f:'Ambulatori Dipendenze',v:11,c:RU},
+   {l:'Residenze (tot.)',f:'Residenze totali',v:22,c:SK},
+   {l:'Residenze SMA',f:'Residenze SMA',v:18,c:SK}]}
+];
+
+const cv=$('c'),wrap=$('wrap'),info=$('info');
+function fallback(){
+  let h='<div class="cty-fb"><p>WebGL non è disponibile in questo browser: ecco gli stessi dati in tabella.</p>';
+  VIEWS.forEach(v=>{h+='<table><tr><th colspan="2">'+v.name+' · '+v.unit+'</th></tr>'+v.items.map(i=>'<tr><td>'+i.f+'</td><td>'+i.v.toLocaleString('it-IT')+'</td></tr>').join('')+'</table>'});
+  wrap.style.height='auto';wrap.innerHTML=h+'</div>';
+}
+let ren;
+try{ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){fallback();return}
+ren.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,1,900);
+scene.add(new THREE.AmbientLight(0xffffff,.75));
+const dl=new THREE.DirectionalLight(0xffffff,.85);dl.position.set(-50,100,40);scene.add(dl);
+scene.add(new THREE.GridHelper(260,52,0x1f6b6e,0x0f3f42));
+
+/* texture finestre */
+const wc=document.createElement('canvas');wc.width=wc.height=64;
+(function(g){g.fillStyle='#fff';g.fillRect(0,0,64,64);g.fillStyle='rgba(0,0,0,.3)';for(let y=5;y<64;y+=16)for(let x=5;x<64;x+=16)g.fillRect(x,y,9,10)})(wc.getContext('2d'));
+function mat(c,h){const t=new THREE.CanvasTexture(wc);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,Math.max(1,h/7));return new THREE.MeshLambertMaterial({color:c,map:t})}
+function roof(c){return new THREE.MeshLambertMaterial({color:c})}
+function free(o){o.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material)[].concat(m.material).forEach(x=>{if(x.map)x.map.dispose();x.dispose()})})}
+function sprite(t,w){
+  const c=document.createElement('canvas');c.width=460;c.height=64;const g=c.getContext('2d');
+  g.font='bold 26px system-ui,sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(t,230,40);g.fillStyle='#fff';g.fillText(t,230,40);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(w,w*64/460,1);return s;
+}
+
+/* ---- il gatto (originale, low-poly): siede sul palazzo più alto ---- */
+const cat=new THREE.Group(),catM=[];
+const parts=(function(){
+  const fur=0xe8a838,dk=0x8a5a14,lt=0xf6e3b8,pk=0xf08a9c;
+  const b=(w,h,d,c,x,y,z,p)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);(p||cat).add(m);m.userData={cat:1};catM.push(m);return m};
+  b(2.4,2,3.2,fur,0,1.5,0);b(2.4,.8,1.4,fur,0,.4,-.9);
+  b(.7,.7,.7,lt,-.6,.35,1.3);b(.7,.7,.7,lt,.6,.35,1.3);
+  const head=b(2.2,1.8,1.8,fur,0,3.2,1.2);
+  [-.7,.7].forEach(s=>{const m=new THREE.Mesh(new THREE.ConeGeometry(.65,1.1,4),new THREE.MeshLambertMaterial({color:fur}));m.position.set(s,4.5,1.2);m.rotation.y=Math.PI/4;m.userData={cat:1};cat.add(m);catM.push(m)});
+  b(.32,.4,.1,0x1a1a1a,-.55,3.3,2.12);b(.32,.4,.1,0x1a1a1a,.55,3.3,2.12);b(.35,.25,.1,pk,0,2.9,2.12);
+  const tail=new THREE.Group();tail.position.set(0,1.1,-1.6);cat.add(tail);b(.5,2.8,.5,dk,0,1.4,0,tail);
+  return{head:head,tail:tail};
+})();
+cat.scale.setScalar(1.15);cat.rotation.y=.35;scene.add(cat);
+
+/* ---- costruzione città ---- */
+let view=VIEWS[0],scaleMode='sq',showLab=true,grow=0,gs=[],labs=[],picks=[],tall=null;
+const bld=new THREE.Group();scene.add(bld);
+function build(){
+  while(bld.children.length){const o=bld.children[0];bld.remove(o);free(o)}
+  gs=[];labs=[];picks=catM.slice();tall=null;
+  const it=view.items,cols=view.cols,rows=Math.ceil(it.length/cols),G=11,W=7,H0=40;
+  const mx=Math.max.apply(null,it.map(i=>i.v));
+  it.forEach((o,i)=>{
+    const f=scaleMode==='sq'?Math.sqrt(o.v/mx):o.v/mx,H=Math.max(1.5,H0*f);
+    const x=((i%cols)-(cols-1)/2)*G,z=(Math.floor(i/cols)-(rows-1)/2)*G;
+    const g=new THREE.Group();g.position.set(x,0,z);
+    const ps=o.parts||[['',100,o.c]];let y=0;
+    ps.forEach(p=>{
+      const h=H*p[1]/100,m=mat(p[2],h);
+      const mesh=new THREE.Mesh(new THREE.BoxGeometry(W,h,W),[m,m,roof(p[2]),roof(p[2]),m,m]);
+      mesh.position.y=y+h/2;mesh.userData={o:o,p:p};g.add(mesh);picks.push(mesh);y+=h;
+    });
+    bld.add(g);gs.push(g);
+    const s=sprite(o.l+' · '+o.v.toLocaleString('it-IT'),22);s.userData={H:H};s.visible=showLab;bld.add(s);labs.push(s);
+    s.position.set(x,H+3,z);
+    if(!tall||o.v>tall.o.v)tall={o:o,x:x,z:z,H:H};
+  });
+}
+
+/* ---- camera e interazione ---- */
+let th=.6,ph=1.0,rad=110;
+function setCam(){cam.position.set(rad*Math.sin(ph)*Math.sin(th),rad*Math.cos(ph)+8,rad*Math.sin(ph)*Math.cos(th));cam.lookAt(0,10,0)}
+function frame(){const ex=Math.max(view.cols*11,Math.ceil(view.items.length/view.cols)*11);rad=Math.min(300,Math.max(70,ex*1.35+30));setCam()}
+function size(){const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+if(window.ResizeObserver)new ResizeObserver(size).observe(wrap);else addEventListener('resize',size);
+size();
+
+const ptr=new Map();let moved=0,pd=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(ptr.size===2){const a=[...ptr.values()];pd=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+cv.addEventListener('pointermove',e=>{
+  if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);
+  if(ptr.size===1){th-=(e.clientX-o[0])*.006;ph=Math.min(1.45,Math.max(.15,ph-(e.clientY-o[1])*.006))}
+  ptr.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(e.clientX-o[0])+Math.abs(e.clientY-o[1]);
+  if(ptr.size===2){const a=[...ptr.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);rad=Math.min(300,Math.max(30,rad*pd/d));pd=d}
+  setCam()});
+cv.addEventListener('pointerup',e=>{ptr.delete(e.pointerId);if(moved<6)pick(e)});
+cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
+cv.addEventListener('wheel',e=>{e.preventDefault();rad=Math.min(300,Math.max(30,rad*(1+e.deltaY*.001)));setCam()},{passive:false});
+
+const rc=new THREE.Raycaster(),mv=new THREE.Vector2();
+function pick(e){
+  const b=cv.getBoundingClientRect();mv.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1));
+  rc.setFromCamera(mv,cam);const h=rc.intersectObjects(picks)[0];if(!h)return;
+  const u=h.object.userData;
+  if(u.cat){info.innerHTML='<b>Miao!</b> Faccio la guardia al palazzo più alto di questa vista: <b>'+tall.o.l+'</b>.';return}
+  const o=u.o;let s='<b>'+o.f+'</b><br>'+o.v.toLocaleString('it-IT')+' '+view.unit;
+  if(o.x)s+='<br>'+o.x;
+  if(o.parts)s+='<br>'+o.parts.map(p=>'<span style="color:'+p[2]+'">●</span> '+p[0]+' '+String(p[1]).replace('.',',')+'% (≈ '+Math.round(o.v*p[1]/100).toLocaleString('it-IT')+')').join(' · ');
+  info.innerHTML=s;
+}
+
+/* ---- controlli ---- */
+function setView(v){view=v;VIEWS.forEach(x=>x.btn.classList.toggle('on',x===v));$('note').textContent=v.note;grow=0;build();frame();info.textContent='Tocca un edificio per vedere i dettagli.'}
+VIEWS.forEach(v=>{const b=document.createElement('button');b.textContent=v.name;b.onclick=()=>setView(v);v.btn=b;$('views').appendChild(b)});
+function setScale(m){scaleMode=m;$('sq').classList.toggle('on',m==='sq');$('li').classList.toggle('on',m==='li');grow=0;build()}
+$('sq').onclick=()=>setScale('sq');$('li').onclick=()=>setScale('li');
+$('lab').onclick=e=>{showLab=!showLab;e.target.classList.toggle('on',showLab);labs.forEach(s=>s.visible=showLab)};
+
+/* ---- animazione ---- */
+function loop(t){
+  requestAnimationFrame(loop);
+  if(grow<1)grow=Math.min(1,grow+.035);
+  const e=1-Math.pow(1-grow,3);
+  gs.forEach(g=>g.scale.y=Math.max(.001,e));
+  labs.forEach(s=>{s.position.y=s.userData.H*e+3});
+  if(tall)cat.position.set(tall.x,tall.H*e,tall.z);
+  parts.tail.rotation.z=Math.sin(t/350)*.45;parts.head.rotation.z=Math.sin(t/900)*.06;
+  ren.render(scene,cam);
+}
+setView(VIEWS[0]);
+requestAnimationFrame(loop);
+}
+if(window.THREE)start();
+else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=start;document.head.appendChild(s)}
+})();
+</script>
+</section>
+<!-- ===== FINE BLOCCO ===== -->
 	
 <!-- CSM PER DISTRETTO -->
 <div class="section-head">
